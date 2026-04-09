@@ -58,7 +58,8 @@ export default function Home() {
 
     try {
       // Send FormData with correct headers
-      const res = await axios.post("http://localhost:8000/start");
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const res = await axios.post(`${apiUrl}/start`);
       
       setAiMessage(res.data.message);
       speak(res.data.message);
@@ -82,7 +83,8 @@ export default function Home() {
     setAiState("thinking");
     console.log(sessionId)
     try {
-      const res = await axios.post("http://localhost:8000/chat", {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const res = await axios.post(`${apiUrl}/chat`, {
         session_id: sessionId,
         user_text: userText
       });

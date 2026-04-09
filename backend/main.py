@@ -12,7 +12,7 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"], # Your Next.js URL
+    allow_origins=["*"], # Allow all origins for the Vercel deployment
     allow_methods=["*"],
     allow_headers=["*"],
 )
