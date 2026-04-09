@@ -59,7 +59,11 @@ export default function Home() {
     try {
       // Send FormData with correct headers
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-      const res = await axios.post(`${apiUrl}/start`);
+const res = await axios.post(`${apiUrl}/start`, formData, {
+  headers: {
+    "Content-Type": "multipart/form-data",
+  },
+});
       
       setAiMessage(res.data.message);
       speak(res.data.message);

@@ -1,11 +1,14 @@
 from fastapi import FastAPI, HTTPException
+from fastapi import UploadFile, File, Form
 from pydantic import BaseModel
 from langchain_core.messages import HumanMessage
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from agents.interviewer import build_graph
 from agents.analyst import generate_plan
+from PyPDF2 import PdfReader
 from docx import Document
+import io
 import uuid
 
 app = FastAPI()
@@ -13,7 +16,8 @@ app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "https://ai-talent-scout-navy.vercel.app"
+        "https://ai-talent-scout-navy.vercel.app",
+        "http://localhost:3000"
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -46,13 +50,44 @@ def home():
     return {"status": "TalentScout AI is Ready 🚀"}
 
 @app.post("/start")
-async def start_interview():
+async def start_interview(
+     resume: UploadFile = File(...),
+    job_desc: str = Form(...)
+):
     # 1. Load Data
     try:
-        resume_text, jd_text = load_local_files()
-        print("📄 Files Loaded.")
+        print("✅ Request received")
+
+        content = await resume.read()
+        print(f"📄 File size: {len(content)} bytes")
+
+        if not content:
+            raise HTTPException(status_code=400, detail="Empty file")
+
+        # 🧠 Handle different file types
+        if resume.content_type == "application/pdf":
+            print("📄 Processing PDF")
+            reader = PdfReader(io.BytesIO(content))
+            resume_text = "\n".join([page.extract_text() or "" for page in reader.pages])
+
+        elif resume.content_type == "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+            print("📄 Processing DOCX")
+            doc = Document(io.BytesIO(content))
+            resume_text = "\n".join([p.text for p in doc.paragraphs])
+
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail="Only PDF and DOCX files are supported"
+            )
+
+        jd_text = job_desc
+        print("📄 Text extracted")
+
     except Exception as e:
+        print("❌ FILE ERROR:", e)
         raise HTTPException(status_code=500, detail=str(e))
+
 
     # 2. Generate Plan (The "Brain") 
     print("🧠 Generating Plan...")
